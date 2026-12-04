@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D School Navigation</title>
+<style>
+:root{--bg:#faf6f1;--card:#ffffffee;--tx:#2b1a1a;--mut:#7a6a6a;--pri:#7b1e2b;--gold:#d4a017;--bd:#e6dcd2;--rd:#f1e4e6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14202e;--card:#251a1dee;--tx:#f3e9e9;--mut:#b5a3a5;--pri:#d9566a;--gold:#e8b830;--bd:#3a2b2e;--rd:#3a1f26;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14202e;--card:#251a1dee;--tx:#f3e9e9;--mut:#b5a3a5;--pri:#d9566a;--gold:#e8b830;--bd:#3a2b2e;--rd:#3a1f26;color-scheme:dark}
+html,body{height:100%;margin:0}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.p{position:fixed;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;backdrop-filter:blur(6px)}
+#side{top:max(12px,env(safe-area-inset-top,0px));left:12px;width:250px;max-height:calc(100% - 24px);overflow-y:auto}
+#side h1{margin:0 0 2px;font-size:1rem;color:var(--pri)}
+#side p{margin:0 0 8px;font-size:.78rem;color:var(--mut)}
+input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:.95rem}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+button{padding:6px 10px;border:1px solid var(--pri);background:transparent;color:var(--pri);border-radius:8px;cursor:pointer;font-size:.82rem}
+button.on{background:var(--pri);color:#fff}
+.it{display:block;width:100%;text-align:left;margin-top:5px;border-color:var(--bd);color:var(--tx);font-size:.9rem}
+.it.on{background:var(--rd);border-color:var(--pri);color:var(--tx)}
+label{font-size:.8rem;display:block;margin-top:6px}
+input[type=range]{width:100%}
+#info{right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));width:290px;max-height:45%;overflow-y:auto}
+#info h2{margin:0;font-size:1.05rem;color:var(--pri)}
+#info small{color:var(--mut)}
+#info ul{margin:4px 0 8px;padding-left:18px;font-size:.85rem}
+#info b{font-size:.85rem}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom,0px));font-size:.75rem;color:var(--mut);background:var(--card);padding:4px 10px;border-radius:20px;white-space:nowrap}
+.hide{display:none!important}
+input[type=password],select{width:100%;margin:3px 0;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:.9rem}
+#gate{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;padding:16px}
+#gate .p{position:static;width:100%;max-width:340px;padding:22px;text-align:center}
+#gate h1{margin:0 0 4px;color:var(--pri);font-size:1.15rem}
+#gate button{width:100%;margin-top:10px;padding:10px;font-size:.95rem}
+#sch{right:12px;top:max(12px,env(safe-area-inset-top,0px));width:330px;max-height:calc(55% - 12px);overflow-y:auto}
+.tb{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.sl{display:flex;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:7px;margin-top:4px;font-size:.82rem;background:var(--rd);cursor:default}
+.sl.v{background:transparent;border:1px dashed #3fbf6f;color:#2e9d57}
+.sl.a{cursor:pointer}
+.sl span:last-child{text-align:right;font-weight:600}
+.fm{border-top:1px solid var(--bd);margin-top:10px;padding-top:8px;font-size:.85rem}
+.err{color:#c0392b;font-size:.8rem;min-height:1em}
+.note{font-size:.75rem;color:var(--mut);margin:8px 0 0}
+@media(max-width:700px){#side{width:calc(100% - 24px);max-height:42%}#info{left:12px;right:12px;width:auto;max-height:30%}.hint{display:none}#sch{left:12px;right:12px;width:auto;top:12px;max-height:75%;z-index:5}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="gate"><div class="p">
+  <h1>USPF 3D Campus</h1>
+  <small style="color:var(--mut)">Choose how to continue</small>
+  <button id="gs" class="on">Continue as Student</button>
+  <button id="ga">Login as Admin</button>
+  <div id="apw" class="hide" style="margin-top:10px"><input type="password" id="pw" placeholder="Admin password" autocomplete="current-password"><div class="err" id="gerr"></div><button id="gl" class="on">Login</button></div>
+</div></div>
+
+<div class="p" id="side">
+  <h1>USPF 3D Campus</h1>
+  <p>Drag to rotate, scroll or pinch to zoom, right-drag to pan. Tap a building, then tap a room to see its schedule. In X-ray, green rooms are vacant now and red rooms are in class.</p>
+  <div class="row" style="align-items:center;margin-top:0"><span id="role" style="font-size:.8rem;flex:1"></span><button id="lo">Switch account</button></div>
+  <input type="text" id="q" placeholder="Search a room, e.g. Computer Lab 1">
+  <div class="row">
+    <button id="bo">Overview</button><button id="bt">Top view</button><button id="bx">X-ray</button>
+  </div>
+  <label for="fl">Floors shown: <b id="fv">3</b></label>
+  <input type="range" id="fl" min="1" max="3" value="3">
+  <div id="list"></div>
+</div>
+
+<div class="p" id="info"><h2>Pick a building</h2><small>Select one on the model or in the list to fly there and see a walking route from the Main Gate.</small></div>
+<div class="p hide" id="sch">
+  <div class="row" style="justify-content:space-between;align-items:center;margin:0"><h2 id="sh" style="margin:0;font-size:1rem;color:var(--pri)"></h2><button id="sx">Close</button></div>
+  <div id="ss" style="margin:6px 0;font-weight:700;font-size:.9rem"></div>
+  <div class="tb" id="sd"></div>
+  <div id="sl"></div>
+  <div id="sf" class="fm hide">
+    <b id="sft">Add class</b>
+    <select id="fs" aria-label="Start time"></select><select id="fe" aria-label="End time"></select>
+    <input type="text" id="fsub" placeholder="Subject" maxlength="60"><input type="text" id="ftc" placeholder="Instructor" maxlength="60" style="margin-top:4px">
+    <div class="err" id="ferr"></div>
+    <div class="row" style="margin:4px 0 0"><button class="on" id="fsave">Save class</button><button id="fdel" class="hide">Delete</button><button id="fcan" class="hide">Cancel</button></div>
+  </div>
+  <p class="note" id="sn"></p>
+</div>
+<div class="hint">Sample layout and sample schedules: edit the BUILDINGS and SCHED lists in the code.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+var FH=3.2, GATE=34;
+var BUILDINGS=[
+ {n:"Administration Office",x:-20,z:-14,w:11,d:8,f:2,c:"#b4546a",rooms:[["Registrar","Cashier","Records"],["President's Office","Meeting Room"]]},
+ {n:"Library",x:0,z:-14,w:11,d:8,f:3,c:"#c28a3d",rooms:[["Circulation Desk","Reading Hall"],["Study Rooms","Periodicals"],["Computer Area","Archive"]]},
+ {n:"IT Department",x:20,z:-14,w:11,d:8,f:3,c:"#4d7fb0",rooms:[["Computer Lab 1","Computer Lab 2"],["Networking Lab","Faculty Room"],["Lecture Room IT-301","Project Room"]]},
+ {n:"Classrooms",x:-17,z:0,w:12,d:8,f:3,c:"#8a6bb0",rooms:[["Room 101","Room 102","Room 103"],["Room 201","Room 202","Room 203"],["Room 301","Room 302","Room 303"]]},
+ {n:"Clinic & Lost and Found",x:17,z:0,w:10,d:8,f:1,c:"#4f9d7b",rooms:[["Clinic","Lost and Found Desk","Guidance Office"]]},
+ {n:"Canteen",x:-17,z:14,w:11,d:8,f:1,c:"#d0794a",rooms:[["Food Stalls","Dining Area"]]},
+ {n:"Gymnasium",x:17,z:14,w:13,d:9,f:2,c:"#6a7c8c",rooms:[["Court","Locker Rooms"],["Bleachers","Stage"]]}
+];
+var cv=document.getElementById("c"),dark=matchMedia("(prefers-color-scheme: dark)").matches;
+var R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+var S=new THREE.Scene();S.background=new THREE.Color(dark?0x14202e:0xcfe8ff);
+var cam=new THREE.PerspectiveCamera(50,1,.1,400);
+var ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2.05;ctl.maxDistance=160;ctl.minDistance=8;
+S.add(new THREE.HemisphereLight(0xffffff,0x556655,.85));
+var sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(40,70,30);S.add(sun);
+
+function box(w,h,d,c){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}))}
+var g=box(160,.2,160,dark?0x2f5a38:0x6dbb6a);g.position.y=-.1;S.add(g);
+var road=box(7,.1,80,0x555a60);road.position.set(0,.05,GATE-34+14);road.scale.z=1;road.position.z=-1;road.scale.set(1,1,1);S.add(road);
+road.geometry=new THREE.BoxGeometry(7,.1,84);road.position.z=-8;
+var plaza=box(60,.1,10,0x8d9096);plaza.position.set(0,.06,-5);S.add(plaza);
+var fld=box(36,.1,16,0x3f9a4a);fld.position.set(0,.04,-38);S.add(fld);
+[-4,4].forEach(function(x){var p=box(1.2,6,1.2,0xdddddd);p.position.set(x,3,GATE);S.add(p)});
+var arch=box(10,1,1.2,0xdddddd);arch.position.set(0,6,GATE);S.add(arch);
+for(var i=0;i<16;i++){var a=i*2.4,tx=((i*37)%90)-45,tz=((i*53)%40)+22;if(Math.abs(tx)<6)tx+=10;
+  var tr=box(.6,2,.6,0x6b4a2b);tr.position.set(tx,1,tz);S.add(tr);
+  var lf=new THREE.Mesh(new THREE.ConeGeometry(2,4.5,8),new THREE.MeshLambertMaterial({color:0x2f8a3e}));lf.position.set(tx,4.2,tz);S.add(lf)}
+
+function label(t,sz){var c=document.createElement("canvas");c.width=320;c.height=64;var x=c.getContext("2d");
+  x.fillStyle="rgba(255,255,255,.92)";x.fillRect(0,0,320,64);x.fillStyle="#7b1e2b";x.font="bold 26px system-ui,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(t,160,34);
+  var s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(sz*5,sz,1);s.renderOrder=5;return s}
+function facade(col,rep){var c=document.createElement("canvas");c.width=c.height=128;var x=c.getContext("2d");
+  x.fillStyle=col;x.fillRect(0,0,128,128);x.fillStyle="#bfe3f5";x.fillRect(14,34,40,50);x.fillRect(72,34,40,50);
+  x.fillStyle="rgba(0,0,0,.18)";x.fillRect(0,120,128,8);
+  var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,1);return t}
+
+var mats=[],picks=[];
+BUILDINGS.forEach(function(b,bi){
+  var grp=new THREE.Group();grp.position.set(b.x,0,b.z);b.grp=grp;b.floors=[];
+  var mx=new THREE.MeshLambertMaterial({map:facade(b.c,Math.max(1,Math.round(b.d/4))),transparent:true});
+  var mz=new THREE.MeshLambertMaterial({map:facade(b.c,Math.max(1,Math.round(b.w/4))),transparent:true});
+  var mt=new THREE.MeshLambertMaterial({color:b.c,transparent:true});
+  b.mats=[mx,mz,mt];mats.push(mx,mz,mt);
+  for(var f=0;f<b.f;f++){
+    var fg=new THREE.Group(),m=new THREE.Mesh(new THREE.BoxGeometry(b.w,FH,b.d),[mx,mx,mt,mt,mz,mz]);
+    m.position.y=f*FH+FH/2;m.userData.bi=bi;fg.add(m);picks.push(m);
+    var rs=b.rooms[f]||[],rw=(b.w-1)/rs.length;
+    rs.forEach(function(r,k){var rm=box(rw-.4,FH-.6,b.d-1.4,new THREE.Color().setHSL((k*.17+f*.09)%1,.55,.6).getHex());
+      rm.position.set(-b.w/2+.5+rw*(k+.5),f*FH+FH/2,0);rm.visible=false;rm.userData.room=1;rm.userData.rname=r;fg.add(rm)});
+    grp.add(fg);b.floors.push(fg)}
+  b.roof=box(b.w+.8,.5,b.d+.8,0x4a4f55);grp.add(b.roof);
+  b.lab=label(b.n,2);grp.add(b.lab);S.add(grp);
+});
+var gl=label("Main Gate",2);gl.position.set(0,9,GATE);S.add(gl);
+
+var route=new THREE.Group(),selI=-1,xray=false,nf=3;S.add(route);
+function seg(a,b){var dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.01)return;
+  var m=box(L+.6,.15,.7,0xffc400);m.position.set((a[0]+b[0])/2,.25,(a[1]+b[1])/2);m.rotation.y=-Math.atan2(dz,dx);route.add(m)}
+function drawRoute(b,ex){route.children.slice().forEach(function(c){route.remove(c)});if(!b)return;
+  var dz=b.z+b.d/2+2.5,p=[[0,GATE],[0,dz],[ex===undefined?b.x:ex,dz]];seg(p[0],p[1]);seg(p[1],p[2])}
+
+function applyFloors(){BUILDINGS.forEach(function(b){
+  b.floors.forEach(function(fg,i){fg.visible=i<nf});
+  var top=Math.min(b.f,nf);b.roof.position.y=top*FH+.25;b.roof.visible=!xray;b.lab.position.y=top*FH+3.5;
+  b.floors.forEach(function(fg){fg.children.forEach(function(c){if(c.userData.room)c.visible=xray})})});
+  mats.forEach(function(m){m.opacity=xray?.22:1;m.depthWrite=!xray});
+  if(focus){var fb=BUILDINGS[focus.bi];fb.mats.forEach(function(m){m.opacity=.2;m.depthWrite=false});fb.roof.visible=false;
+    fb.floors.forEach(function(fg,i){fg.children.forEach(function(m){if(m.userData.room&&!xray)m.visible=(i===focus.f&&m.userData.rname===focus.r)})})}}
+function mark(){BUILDINGS.forEach(function(b,i){b.mats.forEach(function(m){m.emissive=new THREE.Color(i===selI?0x553300:0x000000)})});
+  [].forEach.call(document.querySelectorAll(".it"),function(e,k){e.classList.toggle("on",+e.dataset.i===selI)})}
+
+function $(i){return document.getElementById(i)}
+var DAYS=["Mon","Tue","Wed","Thu","Fri","Sat"],H0=7,H1=19,ADMIN_CODE="uspf-admin",isAdmin=false,schedDb=null,curRoom=null,curDay=0,editK=-1;
+function c(d,s,e,sub,t){return{d:d,s:s,e:e,sub:sub,t:t}}
+/* Example data: d = day (0 Mon … 5 Sat), s/e = start/end hour (24h), sub = subject, t = instructor */
+var SCHED={
+ "Computer Lab 1":[c(0,8,10,"Programming 1","Prof. Santos"),c(0,13,15,"Web Development","Prof. Reyes"),c(2,8,10,"Programming 1","Prof. Santos"),c(2,13,15,"Web Development","Prof. Reyes"),c(4,9,12,"Database Systems","Prof. Cruz")],
+ "Computer Lab 2":[c(1,8,11,"Networking Fundamentals","Prof. Dela Cruz"),c(3,8,11,"Networking Fundamentals","Prof. Dela Cruz"),c(0,15,17,"Multimedia Design","Prof. Lim")],
+ "Networking Lab":[c(1,13,16,"Network Administration","Prof. Garcia"),c(4,13,16,"Cybersecurity Basics","Prof. Tan")],
+ "Lecture Room IT-301":[c(0,10,12,"Ethics in IT","Prof. Navarro"),c(2,10,12,"Ethics in IT","Prof. Navarro"),c(3,13,15,"Systems Analysis","Prof. Bautista")],
+ "Room 101":[c(0,7,9,"English Communication","Prof. Aquino"),c(0,9,11,"Math in the Modern World","Prof. Ramos"),c(1,7,10,"Understanding the Self","Prof. Villanueva"),c(2,7,9,"English Communication","Prof. Aquino"),c(3,9,12,"Philippine History","Prof. Mercado"),c(4,7,9,"Math in the Modern World","Prof. Ramos")],
+ "Room 102":[c(0,9,12,"Physical Science","Prof. Flores"),c(1,10,12,"Art Appreciation","Prof. Castillo"),c(2,9,12,"Physical Science","Prof. Flores"),c(3,13,15,"The Contemporary World","Prof. Pascual")],
+ "Room 201":[c(0,13,16,"Accounting Basics","Prof. Soriano"),c(2,13,16,"Accounting Basics","Prof. Soriano"),c(4,10,12,"Entrepreneurship","Prof. Diaz")],
+ "Room 202":[c(1,8,10,"Literature","Prof. Padilla"),c(3,8,10,"Literature","Prof. Padilla"),c(4,14,16,"Filipino","Prof. Alvarez")],
+ "Room 301":[c(0,8,10,"Statistics","Prof. Ocampo"),c(2,8,10,"Statistics","Prof. Ocampo"),c(5,8,12,"NSTP","Prof. Herrera")]
+};
+function now(){var n=new Date();return{d:(n.getDay()+6)%7,h:n.getHours()+n.getMinutes()/60}}
+function classAt(r,d,h){var a=SCHED[r]||[];for(var i=0;i<a.length;i++)if(a[i].d===d&&h>=a[i].s&&h<a[i].e)return a[i];return null}
+function closed(n){return n.d>5||n.h<H0||n.h>=H1}
+function statusText(r){var n=now();if(closed(n))return"Closed";var k=classAt(r,n.d,n.h);return k?"In class: "+k.sub:"Vacant"}
+function roomColor(r){var n=now();if(closed(n))return 0x8a8f96;return classAt(r,n.d,n.h)?0xe0524d:0x3fbf6f}
+function fmt(h){return(h>12?h-12:h)+":00 "+(h>=12?"PM":"AM")}
+function refreshRooms(){BUILDINGS.forEach(function(b){b.floors.forEach(function(fg){fg.children.forEach(function(m){if(m.userData.room)m.material.color.setHex(focus&&m.userData.rname===focus.r?0xffc400:roomColor(m.userData.rname))})})})}
+function refreshInfo(){[].forEach.call(document.querySelectorAll("#info .it[data-room]"),function(e){e.textContent=e.dataset.room+" · "+statusText(e.dataset.room)})}
+function addRow(L,a,b,vac,k,s,e){var d=document.createElement("div");d.className="sl"+(vac?" v":"")+(isAdmin?" a":"");
+  var x=document.createElement("span");x.textContent=a;var y=document.createElement("span");y.textContent=b;d.appendChild(x);d.appendChild(y);
+  if(isAdmin)d.onclick=function(){if(k>=0)editCls(k);else{clearForm();$("fs").value=s;$("fe").value=e}};L.appendChild(d)}
+function renderSched(){var r=curRoom;if(!r)return;
+  $("sh").textContent=r;$("ss").textContent="Right now: "+statusText(r);
+  var t=$("sd");t.innerHTML="";
+  DAYS.forEach(function(d,i){var b=document.createElement("button");b.textContent=d;b.className=i===curDay?"on":"";b.onclick=function(){curDay=i;clearForm();renderSched()};t.appendChild(b)});
+  var L=$("sl");L.innerHTML="";var h=H0;
+  while(h<H1){var k=classAt(r,curDay,h);
+    if(k){addRow(L,fmt(k.s)+" – "+fmt(k.e),k.sub+(k.t?" · "+k.t:""),false,SCHED[r].indexOf(k));h=Math.max(k.e,h+1)}
+    else{var s=h;while(h<H1&&!classAt(r,curDay,h))h++;addRow(L,fmt(s)+" – "+fmt(h),"Vacant",true,-1,s,h)}}
+  $("sf").classList.toggle("hide",!isAdmin);
+  if(!$("fsub").value)$("sft").textContent="Add class ("+DAYS[curDay]+")";
+  $("sn").textContent=isAdmin?"Admin: tap a class to edit it, or tap a vacant slot to fill in its times.":"Green dashed rows are vacant times."}
+function openSched(r){curRoom=r;var n=now();curDay=n.d>5?0:n.d;clearForm();$("sch").classList.remove("hide");renderSched()}
+function fillSel(){var a=$("fs"),b=$("fe");for(var h=H0;h<=H1;h++){var o=document.createElement("option");o.value=h;o.textContent=fmt(h);if(h<H1)a.appendChild(o.cloneNode(true));if(h>H0)b.appendChild(o)}}
+function clearForm(){editK=-1;$("fsub").value="";$("ftc").value="";$("ferr").textContent="";$("sft").textContent="Add class ("+DAYS[curDay]+")";$("fdel").classList.add("hide");$("fcan").classList.add("hide")}
+function editCls(k){var q=SCHED[curRoom][k];editK=k;$("fs").value=q.s;$("fe").value=q.e;$("fsub").value=q.sub;$("ftc").value=q.t||"";$("sft").textContent="Edit class ("+DAYS[curDay]+")";$("fdel").classList.remove("hide");$("fcan").classList.remove("hide")}
+function persist(){refreshRooms();refreshInfo();renderSched();var n=$("sn");
+  if(!schedDb){n.textContent="Saved on this device only (demo).";return}
+  schedDb.doc("all").set({json:JSON.stringify(SCHED)}).then(function(){n.textContent="Saved for everyone."}).catch(function(){n.textContent="Saved on this device only. Only the page owner can save schedules for everyone."})}
+$("fsave").onclick=function(){if(!isAdmin)return;var s=+$("fs").value,e=+$("fe").value,sub=$("fsub").value.trim();
+  if(!sub){$("ferr").textContent="Enter the subject.";return}
+  if(e<=s){$("ferr").textContent="End time must be after the start time.";return}
+  var a=SCHED[curRoom]=SCHED[curRoom]||[];
+  for(var i=0;i<a.length;i++){if(i!==editK&&a[i].d===curDay&&s<a[i].e&&e>a[i].s){$("ferr").textContent="Conflicts with "+a[i].sub+" at that time.";return}}
+  var q={d:curDay,s:s,e:e,sub:sub,t:$("ftc").value.trim()};if(editK>=0)a[editK]=q;else a.push(q);clearForm();persist()};
+$("fdel").onclick=function(){if(!isAdmin||editK<0)return;SCHED[curRoom].splice(editK,1);clearForm();persist()};
+$("fcan").onclick=clearForm;
+$("sx").onclick=function(){$("sch").classList.add("hide")};
+function enter(a){isAdmin=a;$("gate").classList.add("hide");$("role").textContent="Viewing as "+(a?"Admin":"Student");if(curRoom)renderSched()}
+$("gs").onclick=function(){enter(false)};
+$("ga").onclick=function(){$("apw").classList.remove("hide");$("pw").focus()};
+$("gl").onclick=function(){if($("pw").value===ADMIN_CODE){$("pw").value="";$("gerr").textContent="";enter(true)}else $("gerr").textContent="Incorrect admin password."};
+$("pw").onkeydown=function(e){if(e.key==="Enter")$("gl").onclick()};
+$("lo").onclick=function(){isAdmin=false;clearForm();$("sch").classList.add("hide");$("gate").classList.remove("hide");$("apw").classList.add("hide")};
+fillSel();clearForm();refreshRooms();
+setInterval(function(){refreshRooms();refreshInfo();if(curRoom)$("ss").textContent="Right now: "+statusText(curRoom)},60000);
+(async function(){try{if(!window.claude)return;var db=await claude.use("db");if(!db)return;schedDb=db.collection("schedule");
+  schedDb.doc("all").onSnapshot(function(s){if(s.exists){try{SCHED=JSON.parse(s.data().json);refreshRooms();refreshInfo();if(curRoom)renderSched()}catch(e){}}},function(){})}catch(e){}})();
+var focus=null,beacon=new THREE.Mesh(new THREE.ConeGeometry(.9,2.4,12),new THREE.MeshBasicMaterial({color:0xffc400}));
+beacon.rotation.x=Math.PI;beacon.visible=false;S.add(beacon);
+function ord(n){var s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
+function selectRoom(bi,f,k){var b=BUILDINGS[bi],rs=b.rooms[f],r=rs[k];
+  nf=Math.max(nf,f+1);$("fl").value=nf;$("fv").textContent=nf;
+  select(bi);focus={bi:bi,f:f,k:k,r:r};
+  var rw=(b.w-1)/rs.length,rx=-b.w/2+.5+rw*(k+.5),ex=b.x+rx,dz=b.z+b.d/2+2.5;
+  beacon.userData.y=f*FH+FH+2;beacon.position.set(ex,beacon.userData.y,b.z);beacon.visible=true;
+  drawRoute(b,ex);refreshRooms();applyFloors();
+  fly([ex+9,f*FH+11,b.z+b.d/2+15],[ex,f*FH+FH/2,b.z]);
+  var m1=Math.round(GATE-dz),m2=Math.round(Math.abs(ex)),side=ex<0?"left":"right";
+  var st=["Start at the Main Gate.","Walk straight along the main road for about "+m1+" m.",
+    m2>1?"Turn "+side+" and walk about "+m2+" m along the front of the buildings to the "+b.n+".":"The "+b.n+" is straight ahead.",
+    "Enter the "+b.n+" through its front entrance (the side facing the road).",
+    f>0?"Take the stairs to floor "+(f+1)+".":"Stay on the ground floor.",
+    r+" is the "+ord(k+1)+" room from the left"+(rs.length>1?" ("+rs.length+" rooms on this floor)":"")+". Look for the yellow marker in the model."];
+  var inf=$("info"),bx=document.createElement("div"),h=document.createElement("h2");h.textContent="How to get to "+r;bx.appendChild(h);
+  var sm=document.createElement("small");sm.textContent=b.n+" · floor "+(f+1)+" · Now: "+statusText(r);bx.appendChild(sm);
+  var ol=document.createElement("ol");ol.style.cssText="margin:6px 0 8px;padding-left:20px;font-size:.85rem";
+  st.forEach(function(t){var li=document.createElement("li");li.textContent=t;ol.appendChild(li)});bx.appendChild(ol);
+  var bs=document.createElement("button");bs.textContent="View schedule";bs.onclick=function(){openSched(r)};bx.appendChild(bs);
+  var hr=document.createElement("hr");hr.style.cssText="border:0;border-top:1px solid var(--bd);margin:10px 0";bx.appendChild(hr);
+  inf.insertBefore(bx,inf.firstChild);inf.scrollTop=0}
+var tw=null;
+function fly(p,t){tw={t:0,p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(p[0],p[1],p[2]),t1:new THREE.Vector3(t[0],t[1],t[2])}}
+function overview(){fly([48,40,68],[0,0,-4])}
+function select(i){selI=i;var b=BUILDINGS[i];focus=null;beacon.visible=false;refreshRooms();applyFloors();drawRoute(b);mark();
+  fly([b.x+14,13+b.f*2,b.z+b.d/2+20],[b.x,b.f*FH/2,b.z]);
+  var h="<h2></h2><small></small><div id=rl></div>",inf=document.getElementById("info");inf.innerHTML=h;
+  inf.querySelector("h2").textContent=b.n;inf.querySelector("small").textContent=b.f+" floor"+(b.f>1?"s":"")+" · route from the Main Gate is shown in yellow";
+  var rl=inf.querySelector("#rl");
+  b.rooms.forEach(function(rs,f){var t=document.createElement("b");t.textContent="Floor "+(f+1);rl.appendChild(t);
+    var u=document.createElement("div");rs.forEach(function(r){var bt=document.createElement("button");bt.className="it";bt.dataset.room=r;bt.textContent=r+" · "+statusText(r);bt.onclick=function(){openSched(r)};u.appendChild(bt)});rl.appendChild(u)});
+}
+function buildList(){var q=document.getElementById("q").value.toLowerCase(),L=document.getElementById("list");L.innerHTML="";
+  BUILDINGS.forEach(function(b,i){var hit=b.n.toLowerCase().indexOf(q)>=0;
+    if(!hit)return;var e=document.createElement("button");e.className="it";e.dataset.i=i;e.textContent=b.n;e.onclick=function(){select(i)};L.appendChild(e)});
+  if(q){var hd=document.createElement("div");hd.className="note";var cnt=0;
+    BUILDINGS.forEach(function(b,bi){b.rooms.forEach(function(rs,f){rs.forEach(function(r,k){if(r.toLowerCase().indexOf(q)<0)return;cnt++;
+      var e=document.createElement("button");e.className="it";e.textContent=r+" — "+b.n+", floor "+(f+1)+" · "+statusText(r);e.onclick=function(){selectRoom(bi,f,k)};L.appendChild(e)})})});
+    hd.textContent=cnt?"Rooms found: "+cnt+". Tap one for directions.":"No room matches. Try another name.";L.insertBefore(hd,L.firstChild)}
+  mark()}
+
+var dn=null;
+cv.addEventListener("pointerdown",function(e){dn=[e.clientX,e.clientY]});
+cv.addEventListener("pointerup",function(e){if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5)return;
+  var r=cv.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  var rc=new THREE.Raycaster();rc.setFromCamera(v,cam);var h=rc.intersectObjects(picks.filter(function(m){return m.parent.visible}))[0];
+  if(h)select(h.object.userData.bi)});
+document.getElementById("q").oninput=buildList;
+document.getElementById("bo").onclick=overview;
+document.getElementById("bt").onclick=function(){fly([0,110,.1],[0,0,-4])};
+document.getElementById("bx").onclick=function(){xray=!xray;this.classList.toggle("on",xray);applyFloors()};
+document.getElementById("fl").oninput=function(){nf=+this.value;document.getElementById("fv").textContent=nf;applyFloors()};
+function size(){var w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener("resize",size);size();
+cam.position.set(70,55,95);ctl.target.set(0,0,-4);overview();buildList();applyFloors();
+(function loop(){requestAnimationFrame(loop);
+  if(tw){tw.t=Math.min(1,tw.t+.025);var k=tw.t*tw.t*(3-2*tw.t);cam.position.lerpVectors(tw.p0,tw.p1,k);ctl.target.lerpVectors(tw.t0,tw.t1,k);if(tw.t>=1)tw=null}
+  if(beacon.visible)beacon.position.y=beacon.userData.y+Math.sin(Date.now()/250)*.5;
+  ctl.update();R.render(S,cam)})();
+</script>
+</body>
+</html>
